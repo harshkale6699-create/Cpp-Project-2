@@ -1,0 +1,264 @@
+#include <iostream>
+#include <vector>
+#include <string>
+#include <algorithm>
+#include <windows.h>
+
+using namespace std;
+
+// ==========================================
+// 1. Book Class
+// ==========================================
+class Book {
+private:
+    int id;
+    string title;
+    string author;
+    bool isIssued;
+
+public:
+    Book(int bId, string bTitle, string bAuthor) {
+        id = bId;
+        title = bTitle;
+        author = bAuthor;
+        isIssued = false;
+    }
+
+    // Getters
+    int getId() const { return id; }
+    string getTitle() const { return title; }
+    string getAuthor() const { return author; }
+    bool getIssueStatus() const { return isIssued; }
+
+    // Status modifiers
+    void issueBook() { isIssued = true; }
+    void returnBook() { isIssued = false; }
+
+    // Display book details
+    void displayBook() const {
+        cout << "ID: " << id 
+             << " | Title: \"" << title 
+             << "\" | Author: " << author 
+             << " | Status: " << (isIssued ? "Borrowed" : "Available") << endl;
+    }
+};
+
+// ==========================================
+// 2. Member Class
+// ==========================================
+class Member {
+private:
+    int id;
+    string name;
+
+public:
+    Member(int mId, string mName) {
+        id = mId;
+        name = mName;
+    }
+
+    int getId() const { return id; }
+    string getName() const { return name; }
+
+    void displayMember() const {
+        cout << "Member ID: " << id << " | Name: " << name << endl;
+    }
+};
+
+// ==========================================
+// 3. Library Management System Class
+// ==========================================
+class Library {
+private:
+    vector<Book> books;
+    vector<Member> members;
+
+    // Helper functions to check existence
+    Book* findBook(int bookId) {
+        for (auto &book : books) {
+            if (book.getId() == bookId) return &book;
+        }
+        return nullptr;
+    }
+
+    bool memberExists(int memberId) {
+        for (const auto &member : members) {
+            if (member.getId() == memberId) return true;
+        }
+        return false;
+    }
+
+public:
+    // Add Book
+    void addBook(int id, string title, string author) {
+        if (findBook(id) != nullptr) {
+            cout << "❌ Error: A book with ID " << id << " already exists.\n";
+            return;
+        }
+        books.push_back(Book(id, title, author));
+        cout << "✅ Book added successfully!\n";
+    }
+
+    // Add Member
+    void addMember(int id, string name) {
+        if (memberExists(id)) {
+            cout << "❌ Error: A member with ID " << id << " already exists.\n";
+            return;
+        }
+        members.push_back(Member(id, name));
+        cout << "✅ Member registered successfully!\n";
+    }
+
+    // Issue Book Feature
+    void issueBook(int bookId, int memberId) {
+        if (!memberExists(memberId)) {
+            cout << "❌ Error: Member ID " << memberId << " not found.\n";
+            return;
+        }
+
+        Book* book = findBook(bookId);
+        if (book == nullptr) {
+            cout << "❌ Error: Book ID " << bookId << " not found.\n";
+        } else if (book->getIssueStatus()) {
+            cout << "❌ Error: This book is already issued to someone else.\n";
+        } else {
+            book->issueBook();
+            cout << "🎉 Book successfully issued to Member ID " << memberId << "!\n";
+        }
+    }
+
+    // Return Book Feature
+    void returnBook(int bookId) {
+        Book* book = findBook(bookId);
+        if (book == nullptr) {
+            cout << "❌ Error: Book ID " << bookId << " not found.\n";
+        } else if (!book->getIssueStatus()) {
+            cout << "⚠️ Warning: This book is already available in the library.\n";
+        } else {
+            book->returnBook();
+            cout << "✅ Book successfully returned to the library!\n";
+        }
+    }
+
+    // Search Feature (By Title or Author)
+    void searchBook(string query) {
+        // Convert query to lowercase for case-insensitive search
+        transform(query.begin(), query.end(), query.begin(), ::tolower);
+        bool found = false;
+
+        cout << "\n--- Search Results for \"" << query << "\" ---\n";
+        for (const auto &book : books) {
+            string titleLower = book.getTitle();
+            string authorLower = book.getAuthor();
+            transform(titleLower.begin(), titleLower.end(), titleLower.begin(), ::tolower);
+            transform(authorLower.begin(), authorLower.end(), authorLower.begin(), ::tolower);
+
+            if (titleLower.find(query) != string::npos || authorLower.find(query) != string::npos) {
+                book.displayBook();
+                found = true;
+            }
+        }
+
+        if (!found) {
+            cout << "No matching books found.\n";
+        }
+    }
+
+    // Display entire catalog
+    void displayAllBooks() const {
+        if (books.empty()) {
+            cout << "The library inventory is completely empty.\n";
+            return;
+        }
+        cout << "\n--- Current Library Catalog ---\n";
+        for (const auto &book : books) {
+            book.displayBook();
+        }
+    }
+};
+
+// ==========================================
+// 4. Main Menu Interface
+// ==========================================
+int main() {
+    SetConsoleOutputCP(CP_UTF8);
+    
+    Library myLibrary;
+    int choice;
+
+    // Seeding some initial data for testing ease
+    // myLibrary.addBook(101, "The C++ Programming Language", "Bjarne Stroustrup");
+    // myLibrary.addBook(102, "Clean Code", "Robert C. Martin");
+    // myLibrary.addBook(103, "Introduction to Algorithms", "Thomas H. Cormen");
+    
+
+    while (true) {
+        cout << "\n===============================\n";
+        cout << "   LIBRARY MANAGEMENT SYSTEM   \n";
+        cout << "===============================\n";
+        cout << "1. Add a Book\n";
+        cout << "2. Register a Member\n";
+        cout << "3. Issue a Book\n";
+        cout << "4. Return a Book\n";
+        cout << "5. Search for a Book (Title/Author)\n";
+        cout << "6. Display All Books\n";
+        cout << "7. Exit\n";
+        cout << "Enter your choice (1-7): ";
+        cin >> choice;
+
+        if (choice == 7) {
+            cout << "Exiting program. Goodbye!\n";
+            break;
+        }
+
+        switch (choice) {
+            case 1: {
+                int id;
+                string title, author;
+                cout << "Enter Book ID: "; cin >> id;
+                cin.ignore(); // clear buffer
+                cout << "Enter Book Title: "; getline(cin, title);
+                cout << "Enter Author Name: "; getline(cin, author);
+                myLibrary.addBook(id, title, author);
+                break;
+            }
+            case 2: {
+                int id;
+                string name;
+                cout << "Enter Member ID: "; cin >> id;
+                cin.ignore();
+                cout << "Enter Member Name: "; getline(cin, name);
+                myLibrary.addMember(id, name);
+                break;
+            }
+            case 3: {
+                int bId, mId;
+                cout << "Enter Book ID to issue: "; cin >> bId;
+                cout << "Enter Member ID: "; cin >> mId;
+                myLibrary.issueBook(bId, mId);
+                break;
+            }
+            case 4: {
+                int bId;
+                cout << "Enter Book ID to return: "; cin >> bId;
+                myLibrary.returnBook(bId);
+                break;
+            }
+            case 5: {
+                string query;
+                cin.ignore();
+                cout << "Enter search keyword (Title or Author): ";
+                getline(cin, query);
+                myLibrary.searchBook(query);
+                break;
+            }
+            case 6:
+                myLibrary.displayAllBooks();
+                break;
+            default:
+                cout << "Invalid selection! Please choose between 1 and 7.\n";
+        }
+    }
+
+    return 0;
+}
